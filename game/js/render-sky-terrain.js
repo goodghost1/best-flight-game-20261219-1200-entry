@@ -35,14 +35,26 @@ export function drawSky(ctx, cam) {
   ctx.fillStyle = halo;
   ctx.fillRect(sunX - 280, sunY - 280, 560, 560);
   ctx.beginPath();
-  ctx.arc(sunX, sunY, 31, 0, Math.PI * 2);
-  ctx.fillStyle = '#fff3d6';
+  ctx.arc(sunX, sunY, 30, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffb703';
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(sunX, sunY, 25, 0, Math.PI * 2);
-  ctx.fillStyle = '#ffd166';
+  ctx.arc(sunX, sunY, 23, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffe9a8';
   ctx.fill();
 
+  // Early stars pricking through the dusk up high.
+  if (G.courseIndex >= 1) {
+    for (let i = 0; i < 46; i++) {
+      const sx = hash2(i, 515) * W;
+      const sy = hash2(i, 616) * cam.horizon * 0.52;
+      const tw = 0.35 + 0.65 * Math.abs(Math.sin(G.time * 1.7 + i * 2.3));
+      ctx.fillStyle = 'rgba(255,248,231,' + (0.5 * tw).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(sx, sy, hash2(i, 717) > 0.85 ? 2.1 : 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   drawVolcano(ctx, cam);
   drawClouds(ctx, cam);
   drawBirds(ctx);
@@ -51,6 +63,13 @@ export function drawSky(ctx, cam) {
 function drawVolcano(ctx, cam) {
   const base = cam.horizon + 26;
   const drift = -G.x * 0.12 - G.heading * 1.4;
+  // Far ridge silhouette, paler and higher, for aerial depth.
+  poly(ctx, [
+    { x: -80, y: base }, { x: 180 + drift * 0.5, y: base - 168 },
+    { x: 430 + drift * 0.5, y: base - 96 }, { x: 700 + drift * 0.5, y: base - 150 },
+    { x: 980 + drift * 0.5, y: base - 82 }, { x: 1360, y: base - 120 },
+    { x: 1360, y: base },
+  ], 'rgba(96,102,150,0.42)');
   // Far ridge left, volcano centre-left, headland right over the sea.
   poly(ctx, [
     { x: -80, y: base }, { x: 120 + drift, y: base - 118 },
@@ -91,24 +110,24 @@ function drawClouds(ctx, cam) {
     const cy = 36 + hash2(i, 99) * (cam.horizon - 120) * (0.35 + layer * 0.3);
     const w = 64 + seed * 128 + layer * 42;
     const storm = G.course.storm > 0.6 && i % 4 === 0;
-    const base = storm ? 'rgba(38,42,72,0.88)' : 'rgba(255,226,200,0.62)';
-    const shade = storm ? 'rgba(24,28,54,0.9)' : 'rgba(232,140,160,0.4)';
-    ctx.fillStyle = shade;
-    for (let p = 0; p < 5; p++) {
-      const px = cx + (p - 2) * w * 0.22;
-      const py = cy + 9 + Math.sin(p * 2.1 + i) * 5;
-      ctx.beginPath();
-      ctx.ellipse(px, py, w * (0.24 - Math.abs(p - 2) * 0.035), w * 0.085, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = base;
-    for (let p = 0; p < 5; p++) {
-      const px = cx + (p - 2) * w * 0.22;
-      const py = cy + Math.sin(p * 2.1 + i) * 5;
-      ctx.beginPath();
-      ctx.ellipse(px, py, w * (0.23 - Math.abs(p - 2) * 0.035), w * 0.082, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    const base = storm ? 'rgba(38,42,72,0.88)' : 'rgba(255,226,200,0.50)';
+    const shade = storm ? 'rgba(24,28,54,0.9)' : 'rgba(196,110,140,0.45)';
+    const lit = storm ? 'rgba(120,130,180,0.5)' : 'rgba(255,244,220,0.58)';
+    // Cumulus puffs: shaded belly, body, then a sunlit crown offset up.
+    const puff = (dy, colour, shrink) => {
+      ctx.fillStyle = colour;
+      for (let p = 0; p < 6; p++) {
+        const px = cx + (p - 2.5) * w * 0.19;
+        const py = cy + dy + Math.sin(p * 2.1 + i) * 5 - Math.abs(p - 2.5) * -3;
+        ctx.beginPath();
+        ctx.ellipse(px, py, w * (0.20 - Math.abs(p - 2.5) * 0.028) * shrink,
+          w * 0.105 * shrink, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+    puff(11, shade, 1);
+    puff(0, base, 0.96);
+    puff(-9, lit, 0.78);
   }
 }
 
@@ -131,8 +150,8 @@ function drawBirds(ctx) {
 function fieldColour(x, z) {
   const cellX = Math.floor((x + 600) / 148);
   const cellZ = Math.floor(z / 270);
-  if (x > 190) return null; // sea handled separately
-  if (x > 158) return '#e9d8a6'; // beach
+  if (x > 205) return null; // sea handled separately
+  if (x > 174) return '#e9d8a6'; // beach
   if (x < -92) {
     const step = Math.abs(Math.floor(terrainHeight(x, z) / 7)) % TERRACE.length;
     return TERRACE[(step + cellZ) % TERRACE.length];
@@ -146,13 +165,13 @@ export function drawTerrain(ctx, cam) {
   let dz = 26;
   while (dz < 3400) { rows.push(dz); dz *= 1.16; }
   // Sea first, as one graded sheet on the right.
-  const seaTop = project(cam, 190, 0, cam.z + 3400);
+  const seaTop = project(cam, 205, 0, cam.z + 3400);
   const seaBotR = project(cam, 900, 0, cam.z + 30);
-  const seaBotL = project(cam, 190, 0, cam.z + 30);
+  const seaBotL = project(cam, 205, 0, cam.z + 30);
   if (seaTop && seaBotR && seaBotL) {
     const g = ctx.createLinearGradient(0, seaTop.y, 0, H);
-    g.addColorStop(0, '#e9a87a');
-    g.addColorStop(0.18, '#2a9d8f');
+    g.addColorStop(0, '#c97e63');
+    g.addColorStop(0.10, '#2a9d8f');
     g.addColorStop(1, '#14586b');
     poly(ctx, [
       { x: seaTop.x, y: seaTop.y }, { x: W + 120, y: seaTop.y },
@@ -172,6 +191,20 @@ export function drawTerrain(ctx, cam) {
       ctx.lineTo(p.x + w / 2, p.y);
       ctx.stroke();
     }
+    // Wave crests rolling toward the beach, phase-locked to the clock.
+    ctx.strokeStyle = 'rgba(220,245,240,0.5)';
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 26; i++) {
+      const wz = cam.z + 140 + ((i * 173 + G.time * 26) % 1900);
+      const wx = 235 + hash2(i, 31) * 330;
+      const p = project(cam, wx, 0.6, wz);
+      if (!p) continue;
+      const w = clamp(p.s * 30, 4, 78);
+      ctx.lineWidth = clamp(p.s * 1.5, 1, 3.6);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y + w * 0.16, w * 0.5, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+    }
   }
 
   // Shoreline foam where fields meet the bay.
@@ -179,8 +212,8 @@ export function drawTerrain(ctx, cam) {
   ctx.lineCap = 'round';
   for (let i = 0; i < 22; i++) {
     const fz = cam.z + 60 + i * 150;
-    const a = project(cam, 188, 1, fz);
-    const b = project(cam, 196, 1, fz + 90);
+    const a = project(cam, 203, 1, fz);
+    const b = project(cam, 211, 1, fz + 90);
     if (!a || !b) continue;
     ctx.lineWidth = clamp(a.s * 2.2, 1, 6);
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
@@ -198,6 +231,21 @@ export function drawTerrain(ctx, cam) {
       const d = project(cam, x, terrainHeight(x, z1), z1);
       if (!a || !b || !c || !d) continue;
       poly(ctx, [a, b, c, d], colour);
+      // Crop rows and hedgerows on the near fields, so the patchwork
+      // reads as farmed land and not a chequerboard.
+      if (rows[r] < 1050 && x >= -92 && x < 158) {
+        ctx.strokeStyle = 'rgba(38,74,44,0.30)';
+        ctx.lineWidth = clamp(a.s * 1.1, 0.7, 2.6);
+        ctx.beginPath();
+        for (const f of [0.25, 0.5, 0.75]) {
+          ctx.moveTo(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f);
+          ctx.lineTo(d.x + (c.x - d.x) * f, d.y + (c.y - d.y) * f);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(30,64,40,0.42)';
+        ctx.lineWidth = clamp(a.s * 1.6, 0.8, 3.4);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
       // Flooded terrace water catching the sky on alternating steps.
       if (x < -92 && rows[r] < 1500 && Math.floor(z0 / 270) % 2 === 0) {
         ctx.fillStyle = 'rgba(168,216,234,0.38)';
@@ -208,7 +256,7 @@ export function drawTerrain(ctx, cam) {
       }
       // Terrace riser shadow on the stepped left hillside.
       if (x < -92 && rows[r] < 1300) {
-        ctx.strokeStyle = 'rgba(24,52,36,0.45)';
+        ctx.strokeStyle = 'rgba(24,52,36,0.22)';
         ctx.lineWidth = clamp(a.s * 1.4, 0.6, 3.4);
         ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(c.x, c.y); ctx.stroke();
       }
@@ -228,6 +276,12 @@ export function drawTerrain(ctx, cam) {
     ctx.ellipse(p.x, p.y, w, w * 0.2, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+  // Aerial haze: distant fields melt into the dusk sky colour.
+  const haze = ctx.createLinearGradient(0, cam.horizon - 30, 0, cam.horizon + 210);
+  haze.addColorStop(0, 'rgba(255,190,150,0.42)');
+  haze.addColorStop(1, 'rgba(255,190,150,0)');
+  ctx.fillStyle = haze;
+  ctx.fillRect(-80, cam.horizon - 30, W + 160, 240);
   drawSettlements(ctx, cam);
   // Refold pads: green circles with a white cross and edge lamps.
   for (const pad of G.pads) {
@@ -281,6 +335,10 @@ function drawHouse(ctx, cam, x, z, scale) {
   if (!p || p.dz > 1900) return;
   const w = clamp(15 * p.s * scale, 2, 90);
   const h = w * 0.62;
+  ctx.fillStyle = 'rgba(24,40,34,0.30)';
+  ctx.beginPath();
+  ctx.ellipse(p.x + w * 0.34, p.y + 2, w * 0.62, w * 0.14, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.fillStyle = '#f1e3c6';
   ctx.fillRect(p.x - w / 2, p.y - h, w, h);
   poly(ctx, [
@@ -299,6 +357,10 @@ function drawTree(ctx, cam, x, z) {
   const p = project(cam, x, terrainHeight(x, z), z);
   if (!p || p.dz > 1500) return;
   const h = clamp(17 * p.s, 2, 74);
+  ctx.fillStyle = 'rgba(24,40,34,0.32)';
+  ctx.beginPath();
+  ctx.ellipse(p.x + h * 0.3, p.y + 1, h * 0.42, h * 0.1, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.strokeStyle = '#5b4632';
   ctx.lineWidth = clamp(p.s * 1.6, 0.7, 5);
   ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y - h * 0.45); ctx.stroke();
@@ -334,8 +396,8 @@ function drawWindmill(ctx, cam, x, z) {
 }
 
 function drawLighthouse(ctx, cam) {
-  const z = G.course.length * 0.58;
-  const x = 196;
+  const z = G.course.length * 0.44;
+  const x = 166;
   const p = project(cam, x, 0, z);
   if (!p || p.dz > 3200 || p.dz < 20) return;
   const h = clamp(86 * p.s, 8, 330);
@@ -399,7 +461,7 @@ function drawSettlements(ctx, cam) {
   const startSeg = Math.floor(cam.z / 150);
   for (let seg = startSeg + 16; seg >= startSeg; seg--) {
     const z = seg * 150;
-    for (let j = 0; j < 4; j++) {
+    for (let j = 0; j < 6; j++) {
       const hx = -260 + hash2(seg * 7 + j, 13) * 430;
       if (hx > 148) continue;
       if (hash2(seg, j * 29) > 0.42) drawHouse(ctx, cam, hx, z + hash2(j, seg) * 90, 0.8 + hash2(j, seg * 3) * 0.7);
@@ -415,7 +477,7 @@ function drawSettlements(ctx, cam) {
     const vx = roadCentre(vz) + (i % 2 ? 3.4 : -3.4);
     const p = project(cam, vx, terrainHeight(vx, vz) + 2, vz);
     if (!p) continue;
-    const w = clamp(7 * p.s, 2, 30);
+    const w = clamp(9 * p.s, 2, 36);
     ctx.fillStyle = ['#e63946', '#f4a261', '#e9c46a', '#2a9d8f'][i % 4];
     ctx.fillRect(p.x - w / 2, p.y - w * 0.32, w, w * 0.32);
     ctx.fillStyle = 'rgba(255,236,170,0.95)';
@@ -476,26 +538,27 @@ function drawSettlements(ctx, cam) {
     ctx.lineWidth = 1;
     ctx.strokeRect(p.x - w / 2, p.y - w * 0.34, w, w * 0.34);
   }
-  // Island with a palm silhouette far out in the bay.
-  const island = project(cam, 560, 0, cam.z + 2900);
+  // Island with a palm silhouette far out in the bay, scaled by range.
+  const island = project(cam, 980, 0, cam.z + 2300);
   if (island) {
+    const k = clamp(island.s * 2.0, 0.3, 1.3);
     ctx.fillStyle = 'rgba(38,70,83,0.85)';
     ctx.beginPath();
-    ctx.ellipse(island.x, island.y, 150, 17, 0, Math.PI, 0);
+    ctx.ellipse(island.x, island.y, 150 * k, 17 * k, 0, Math.PI, 0);
     ctx.fill();
     ctx.strokeStyle = 'rgba(24,48,44,0.9)';
-    ctx.lineWidth = 3.4;
+    ctx.lineWidth = 3.4 * k;
     ctx.beginPath();
-    ctx.moveTo(island.x - 30, island.y - 8);
-    ctx.quadraticCurveTo(island.x - 24, island.y - 44, island.x - 12, island.y - 52);
+    ctx.moveTo(island.x - 30 * k, island.y - 8 * k);
+    ctx.quadraticCurveTo(island.x - 24 * k, island.y - 44 * k, island.x - 12 * k, island.y - 52 * k);
     ctx.stroke();
     for (let i = 0; i < 5; i++) {
       const a = -0.4 - i * 0.5;
       ctx.beginPath();
-      ctx.moveTo(island.x - 12, island.y - 52);
+      ctx.moveTo(island.x - 12 * k, island.y - 52 * k);
       ctx.quadraticCurveTo(
-        island.x - 12 + Math.cos(a) * 24, island.y - 52 + Math.sin(a) * 16 - 8,
-        island.x - 12 + Math.cos(a) * 38, island.y - 52 + Math.sin(a) * 22 + 8,
+        island.x - 12 * k + Math.cos(a) * 24 * k, island.y - 52 * k + Math.sin(a) * 16 * k - 8 * k,
+        island.x - 12 * k + Math.cos(a) * 38 * k, island.y - 52 * k + Math.sin(a) * 22 * k + 8 * k,
       );
       ctx.stroke();
     }
@@ -506,7 +569,7 @@ function drawSettlements(ctx, cam) {
     const bx = 330 + hash2(i, Math.floor(cam.z / 2000)) * 180;
     const p = project(cam, bx, 0, bz);
     if (!p) continue;
-    const w = clamp(20 * p.s, 3, 70);
+    const w = clamp(27 * p.s, 3, 88);
     poly(ctx, [
       { x: p.x - w / 2, y: p.y }, { x: p.x + w / 2, y: p.y },
       { x: p.x + w * 0.3, y: p.y + w * 0.18 }, { x: p.x - w * 0.3, y: p.y + w * 0.18 },
@@ -521,10 +584,10 @@ function drawLandingStrip(ctx, cam) {
   const z0 = G.course.length - 300;
   const z1 = G.course.length + 240;
   if (z1 < cam.z + 30) return;
-  const a = project(cam, -34, 4, Math.max(z0, cam.z + 30));
-  const b = project(cam, 34, 4, Math.max(z0, cam.z + 30));
-  const c = project(cam, 34, 4, z1);
-  const d = project(cam, -34, 4, z1);
+  const a = project(cam, -48, 4, Math.max(z0, cam.z + 30));
+  const b = project(cam, 48, 4, Math.max(z0, cam.z + 30));
+  const c = project(cam, 48, 4, z1);
+  const d = project(cam, -48, 4, z1);
   if (!a || !b || !c || !d) return;
   poly(ctx, [a, b, c, d], '#3d405b');
   // Centreline dashes and threshold bars.
@@ -543,7 +606,7 @@ function drawLandingStrip(ctx, cam) {
   // Edge lamps, lit amber, guiding the final approach.
   for (let i = 0; i < 10; i++) {
     const zz = z0 + i * 58;
-    for (const sx of [-38, 38]) {
+    for (const sx of [-54, 54]) {
       const p = project(cam, sx, 6, zz);
       if (!p) continue;
       const chase = ((i - Math.floor(G.time * 7)) % 10 + 10) % 10 === 0 ? 1.7 : 1;
@@ -559,7 +622,7 @@ function drawLandingStrip(ctx, cam) {
   }
   // Green threshold bar lights across the strip entrance.
   for (let i = 0; i < 7; i++) {
-    const tx = -30 + i * 10;
+    const tx = -42 + i * 14;
     const p = project(cam, tx, 5, z0 + 8);
     if (!p) continue;
     const r = clamp(p.s * 2.4, 1.2, 8);
@@ -567,7 +630,7 @@ function drawLandingStrip(ctx, cam) {
     ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
   }
   // Post office at the far end with a lit sign.
-  const office = project(cam, 74, 0, G.course.length + 90);
+  const office = project(cam, 92, 0, G.course.length + 90);
   if (office && office.dz < 2600) {
     const w = clamp(64 * office.s, 6, 240);
     const h = w * 0.52;
@@ -605,7 +668,7 @@ function drawLandingStrip(ctx, cam) {
   const idealY = clamp((G.course.length - G.z - 170) / 10, 6, 110);
   const whites = G.y > idealY + 16 ? 4 : G.y > idealY + 4 ? 3 : G.y > idealY - 8 ? 2 : G.y > idealY - 22 ? 1 : 0;
   for (let i = 0; i < 4; i++) {
-    const p = project(cam, -52 - i * 9, 6, G.course.length - 210);
+    const p = project(cam, -68 - i * 9, 6, G.course.length - 210);
     if (!p) continue;
     const r = clamp(p.s * 3, 1.4, 10);
     ctx.fillStyle = i < whites ? '#fff8e7' : '#ff5d5d';
@@ -618,7 +681,7 @@ function drawLandingStrip(ctx, cam) {
     ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
   }
   // Windsock by the post office, streaming with the course wind.
-  const sock = project(cam, 52, 0, G.course.length - 60);
+  const sock = project(cam, 68, 0, G.course.length - 60);
   if (sock && sock.dz < 2200) {
     const h = clamp(34 * sock.s, 4, 120);
     ctx.strokeStyle = '#e8e3d3';

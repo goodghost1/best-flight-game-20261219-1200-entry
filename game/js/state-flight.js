@@ -186,8 +186,13 @@ export function goalsDone() {
 function damage(amount, why) {
   G.integrity = clamp(G.integrity - amount, 0, 100);
   G.shake = Math.min(1, G.shake + amount / 26);
-  G.flash = 1;
-  G.events.push({ type: 'damage', why, amount });
+  // Rain calls this every step: throttle the sound/flash event so a
+  // cell is a steady soak, not sixty alarms a second.
+  if (G.time - (G.lastDamageAt || -9) > 0.8) {
+    G.lastDamageAt = G.time;
+    G.flash = 1;
+    G.events.push({ type: 'damage', why, amount });
+  }
   if (G.integrity <= 0) crash('The paper tore through — ' + why + '.');
 }
 
@@ -585,7 +590,7 @@ export function stepFlight(dt, input = {}) {
   // --- ground, sea and the landing strip
   const ground = terrainHeight(G.x, G.z);
   const onStrip = G.z > G.course.length - 260 && Math.abs(G.x) < 62;
-  if (G.y <= ground + 3 || (onStrip && G.y <= 9)) {
+  if (G.y <= ground + 3 || (onStrip && G.y <= 11)) {
     if (onStrip && G.speed < 118 && G.vspeed > -26) { G.y = 9; land(); }
     else if (G.x > 210) crash('Ditched in the bay — wet letters, brave pilot.');
     else if (onStrip) crash('Came in too hot and folded the nose on the strip.');

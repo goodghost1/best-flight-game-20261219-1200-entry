@@ -22,7 +22,7 @@ teal speed gates want a dart dive over their printed knots, violet fold
 gates only pay full points in their named fold, and rose thermal rings
 refill your lift reserve. Consecutive rings stack a **combo to x5** that a
 miss snaps. Paper is your airframe: rain cells soften it, gust fronts
-(telegraphed, with a warning lamp) wrench it, ring edges crease one wing
+(visible as a curtain of streaks and leaves, with a warning lamp) wrench it, ring edges crease one wing
 and bias your roll, sun patches and two green refold pads per course (skim one low and slow)
 iron the creases out. Flapping spends stamina and lift; pitching trades
 speed for height; the dusk clock is always running. Finish by landing on
@@ -33,14 +33,15 @@ Hands, Before Dusk…) across the whole route. Radio calls from Sari the
 postmistress and Bimo at the lighthouse talk you home, rival post plane
 Kirana flies the same route in the sky and on the chart (beat her ring
 count for a bonus), a glide-slope and localizer plate lights up on final approach,
-and the mail queue shows every letter still aboard.
+and a counter strip tracks rings, letters, goals and the rival.
 
 The chase view keeps the aircraft in frame over recognisable terrain —
 patchwork fields, terrace steps, river, villages, windmills, boats, a
 rotating lighthouse beam and the post office at the strip — with lit
 instruments throughout: altitude, speed and heading tapes, artificial
 horizon, vario, fold selector, paper integrity, lift reserve, wind,
-warning lamps, goals checklist and a live course chart. A nose camera
+active warning lamps, a goals strip and a live mini course chart, all hugging
+the frame edges so the flight view owns the screen. A nose camera
 (C) puts you on the spine. Title, briefing, delivery report, crash
 report, pause and help screens complete the loop, with synthesised wind,
 flap, fold-rustle and chime audio — no files, no network.
@@ -58,7 +59,7 @@ Arrows/WASD bank and pitch (or hold the mouse / touch to steer,
 two-finger tap cycles the fold), 1/2/3 fold,
 Space flap, Shift dive, Q/E rudder, C camera, P pause, M mute, H help,
 Enter launch/next, R refly, Esc title. Screenshot staging lives at
-`?shot=cover|title|storm|landed|loss` and `?shot=autotest` flies course 1
+`?shot=cover|coastal|storm|approach|title|landed|loss` and `?shot=autotest` flies course 1
 start to finish with the autopilot.
 
 ## Layout
@@ -69,7 +70,7 @@ start to finish with the autopilot.
 - `game/js/render-sky-terrain.js` — sky, volcano, terraces, sea, villages, strip 07
 - `game/js/render-currents-rings.js` — wind ribbons, target rings, patches, trail
 - `game/js/render-paper-plane.js` — faceted fold-morphing paper plane and parcel
-- `game/js/render-hud-instruments.js` — lit tapes, compass, goals, chart, radio, lamps
+- `game/js/render-hud-instruments.js` — edge-hugging lit tapes, compass, fold chips, mini chart, radio, lamps
 - `game/js/render-screens.js` — title diagram, briefing, delivery/crash reports, help
 - `game/js/input-controls.js` — keyboard and mouse steering
 - `game/js/audio-post.js` — synthesised wind, flap, fold and chime audio

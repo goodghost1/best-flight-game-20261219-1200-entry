@@ -8,7 +8,7 @@ import {
 } from './state-flight.js';
 import { camera, H, W } from './world-projection.js';
 import { drawRainAndWeather, drawSky, drawTerrain } from './render-sky-terrain.js';
-import { drawCurrents, drawPatchesTrailParticles, drawRings } from './render-currents-rings.js';
+import { drawCurrents, drawGustFront, drawPatchesTrailParticles, drawRings } from './render-currents-rings.js';
 import { drawFellowPostPlanes, drawPaperPlane, drawPlaneShadow } from './render-paper-plane.js';
 import { drawHud } from './render-hud-instruments.js';
 import {
@@ -134,6 +134,7 @@ function render(input) {
   drawPlaneShadow(ctx, cam);
   drawFellowPostPlanes(ctx, cam);
   drawRings(ctx, cam);
+  drawGustFront(ctx, cam);
   drawPatchesTrailParticles(ctx, cam);
   drawPaperPlane(ctx, cam, input);
   // Speed lines streaming past the camera at dart pace.
@@ -161,6 +162,12 @@ function render(input) {
     ctx.fillRect(0, 0, 1280, 720);
   }
   drawRainAndWeather(ctx);
+  // Gentle vignette so the lit instruments sit on a finished frame.
+  const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, H * 0.95);
+  vig.addColorStop(0, 'rgba(8,10,26,0)');
+  vig.addColorStop(1, 'rgba(8,10,26,0.34)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
 
   buttons = [];
   if (G.phase === 'flying' || G.phase === 'rollout' || G.phase === 'tumbling') {

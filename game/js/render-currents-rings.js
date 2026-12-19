@@ -16,6 +16,7 @@ export function drawCurrents(ctx, cam) {
     const pts = [];
     for (let dz = 170; dz <= 2600; dz *= 1.17) {
       const z = cam.z + dz;
+      if (z > G.course.length - 650) break; // currents end before final approach
       const c = currentCentre(cur, z);
       const p = project(cam, c.x, c.y, z);
       if (p) pts.push({ ...p, z });
@@ -25,10 +26,12 @@ export function drawCurrents(ctx, cam) {
     // companions, widening as they stream past the plane.
     for (const strand of [-0.55, 0, 0.55]) {
       ctx.strokeStyle = cur.colour;
-      ctx.globalAlpha = strand === 0 ? (riding ? 0.92 : 0.62) : 0.26;
+      ctx.globalAlpha = strand === 0 ? (riding ? 0.92 : 0.34) : 0.13;
       ctx.lineCap = 'round';
       for (let i = pts.length - 2; i >= 0; i--) {
         const a = pts[i], b = pts[i + 1];
+        ctx.globalAlpha = (strand === 0 ? (riding ? 0.92 : 0.34) : 0.13)
+          * clamp(1.25 - (a.z - cam.z) / 2400, 0.25, 1);
         const offA = strand * clamp(cur.radius * a.s, 2, 74);
         const offB = strand * clamp(cur.radius * b.s, 1, 74);
         ctx.lineWidth = clamp((strand === 0 ? 3.2 : 2) * a.s * 0.55, 1.1, strand === 0 ? 7 : 4);
@@ -67,7 +70,7 @@ export function drawCurrents(ctx, cam) {
       if (!p) continue;
       const s = clamp(p.s * 11, 2, 30);
       ctx.strokeStyle = cur.colour;
-      ctx.globalAlpha = 0.85;
+      ctx.globalAlpha = riding ? 0.9 : 0.32;
       ctx.lineWidth = clamp(p.s * 2, 1, 4.6);
       ctx.beginPath();
       ctx.moveTo(p.x - s, p.y - s * 0.5);
@@ -79,9 +82,10 @@ export function drawCurrents(ctx, cam) {
     // One name tag only: the current being ridden, or a synergy current
     // ahead. Five tags at once bury the ring the player is aiming at.
     const synergy = fold().id === cur.synergy;
-    if (!tagShown && (riding || (synergy && !G.inCurrent))) {
+    const nearRing = nextRing();
+    if (!tagShown && riding && !(nearRing && nearRing.z - G.z < 460)) {
       tagShown = true;
-      const tagZ = cam.z + 1750;
+      const tagZ = cam.z + 980;
       const tc = currentCentre(cur, tagZ);
       const tp = project(cam, tc.x, tc.y + cur.radius * 1.7, tagZ);
       if (tp && tp.x > 90 && tp.x < 1190 && tp.y > 120) {
@@ -107,6 +111,7 @@ export function drawRings(ctx, cam) {
     if (ring.z < G.z + 18 || ring.z > cam.z + 3000) continue;
     if (ring.state !== 'open' && ring.z < G.z + 170) continue;
     const kind = RING_KINDS[ring.kind];
+    ctx.globalAlpha = ring.z - G.z > 950 ? 0.35 : 1;
     const p = project(cam, ring.x, ring.y, ring.z);
     if (!p) continue;
     const r = clamp(ring.radius * p.s, 3, 185);
@@ -147,8 +152,9 @@ export function drawRings(ctx, cam) {
         ctx.fill();
       }
     }
-    // Icon and requirement inside the ring.
-    if (r > 30) {
+    // Icon and requirement inside the ring, near rings only so a
+    // far label never peeks out from behind the wing.
+    if (r > 30 && ring.z - G.z < 430) {
       ctx.textAlign = 'center';
       ctx.fillStyle = done ? '#c9f2c9' : '#fff8e7';
       ctx.font = '800 ' + Math.round(clamp(r * 0.62, 16, 92)) + 'px system-ui, sans-serif';
@@ -162,17 +168,17 @@ export function drawRings(ctx, cam) {
         const w = ctx.measureText(req).width + 16;
         ctx.fillStyle = 'rgba(13,20,40,0.78)';
         ctx.beginPath();
-        ctx.roundRect(p.x - w / 2, p.y + r * 0.42, w, clamp(r * 0.34, 18, 42), 7);
+        ctx.roundRect(p.x + r * 0.54 - w / 2, p.y + r * 0.42, w, clamp(r * 0.34, 18, 42), 7);
         ctx.fill();
         ctx.fillStyle = colour;
-        ctx.fillText(req, p.x, p.y + r * 0.42 + clamp(r * 0.25, 14, 31));
+        ctx.fillText(req, p.x + r * 0.54, p.y + r * 0.42 + clamp(r * 0.25, 14, 31));
       }
     }
     if (isNext && ring.z - G.z > 60) {
       const dist = Math.round(ring.z - G.z);
       ctx.font = '800 17px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      const label = 'NEXT RING ' + dist + 'm';
+      const label = kind.label + ' ' + dist + 'm';
       const w = ctx.measureText(label).width + 20;
       ctx.fillStyle = 'rgba(13,20,40,0.82)';
       ctx.beginPath();
@@ -185,11 +191,55 @@ export function drawRings(ctx, cam) {
       ctx.lineWidth = 2.4;
       ctx.setLineDash([8, 9]);
       ctx.beginPath();
-      ctx.moveTo(640, 520);
-      ctx.quadraticCurveTo((640 + p.x) / 2, (520 + p.y) / 2 - 40, p.x, p.y);
+      ctx.moveTo(640, 452);
+      ctx.quadraticCurveTo((640 + p.x) / 2, (452 + p.y) / 2 - 40, p.x, p.y);
       ctx.stroke();
       ctx.setLineDash([]);
     }
+    ctx.globalAlpha = 1;
+  }
+}
+
+// A gust front you can see coming: a slanted curtain of wind streaks
+// and torn leaves sweeping across the course ahead of the plane.
+export function drawGustFront(ctx, cam) {
+  if (G.phase !== 'flying' || !(G.gustWarn > 0 || Math.abs(G.gust) > 0.25)) return;
+  const frontZ = G.z + 520 - (G.gustWarn > 0 ? G.gustWarn * 90 : 0);
+  const dir = G.gustDir >= 0 ? 1 : -1;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 34; i++) {
+    const fx = -260 + ((i * 67 + G.time * 130 * dir) % 560 + 560) % 560;
+    const fy = 34 + ((i * 41) % 150);
+    const p = project(cam, fx, fy, frontZ + (i % 5) * 36);
+    if (!p) continue;
+    const len = clamp(p.s * 34, 8, 74);
+    ctx.strokeStyle = 'rgba(255,244,214,' + clamp(0.25 + p.s * 0.22, 0.3, 0.75) + ')';
+    ctx.lineWidth = clamp(p.s * 1.7, 1, 3.6);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.quadraticCurveTo(p.x + dir * len * 0.55, p.y - len * 0.14, p.x + dir * len, p.y + len * 0.05);
+    ctx.stroke();
+    if (i % 3 === 0) {
+      ctx.fillStyle = i % 6 === 0 ? '#a7c957' : '#e9c46a';
+      ctx.save();
+      ctx.translate(p.x + dir * len * 0.7, p.y - 3);
+      ctx.rotate(G.time * 6 + i);
+      ctx.fillRect(-4, -2, 8, 4);
+      ctx.restore();
+    }
+  }
+  const tag = project(cam, dir * 250, 232, frontZ);
+  if (tag && tag.y > 120) {
+    ctx.font = '800 14px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    const text = dir > 0 ? 'GUST FRONT →' : '← GUST FRONT';
+    const w = ctx.measureText(text).width + 20;
+    ctx.fillStyle = 'rgba(80,40,10,0.78)';
+    ctx.beginPath();
+    ctx.roundRect(tag.x - w / 2, tag.y - 15, w, 24, 8);
+    ctx.fill();
+    ctx.fillStyle = '#ffd166';
+    ctx.fillText(text, tag.x, tag.y + 2);
   }
 }
 

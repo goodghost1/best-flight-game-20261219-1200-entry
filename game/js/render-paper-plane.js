@@ -31,7 +31,7 @@ export function drawPlaneShadow(ctx, cam) {
   if (!p) return;
   const alt = clamp(G.y - ground, 0, 260);
   const w = clamp(190 - alt * 0.42, 46, 190);
-  ctx.fillStyle = 'rgba(20,34,40,' + clamp(0.34 - alt * 0.0009, 0.08, 0.34) + ')';
+  ctx.fillStyle = 'rgba(20,34,40,' + clamp(0.42 - alt * 0.0011, 0.10, 0.42) + ')';
   ctx.beginPath();
   ctx.ellipse(p.x, p.y, w, w * 0.16, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -50,16 +50,16 @@ function drawOnePlane(ctx, cx, cy, scale, bankDeg, pitchDeg, shape, opts = {}) {
   ctx.translate(cx, cy + bob);
   ctx.rotate(bank * 0.72);
   ctx.scale(scale, scale * (1 - clamp(pitchDeg, -30, 30) * 0.004));
-  const span = 196 * shape.span;
+  const span = 196 * shape.span * (shape.id === 'dart' ? 1.38 : 1);
   const sweepY = -16 + shape.sweep * 20;
-  const noseY = -60 - shape.sweep * 18;
+  const noseY = shape.id === 'dart' ? -66 : -80 - shape.sweep * 16;
   const curl = shape.curl * 34;
   const flapLift = opts.flap ? Math.sin(G.time * 18) * 9 : 0;
   const flex = clamp(Math.abs(bankDeg) / 9, 0, 7) + Math.abs(G.gust || 0) * 5;
   const tipL = { x: -span, y: sweepY - curl - flapLift - flex };
   const tipR = { x: span, y: sweepY - curl - flapLift - flex };
   const nose = { x: 0, y: noseY };
-  const tail = { x: 0, y: 52 };
+  const tail = { x: 0, y: 46 };
   const shoulderL = { x: -span * 0.3, y: 34 };
   const shoulderR = { x: span * 0.3, y: 34 };
   const keel = { x: 0, y: 30 };
@@ -68,30 +68,47 @@ function drawOnePlane(ctx, cx, cy, scale, bankDeg, pitchDeg, shape, opts = {}) {
   if (!opts.small) {
     for (const tip of [tipL, tipR]) {
       ctx.strokeStyle = shape.colour;
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 4;
       ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.85;
       ctx.beginPath();
       ctx.moveTo(tip.x, tip.y);
       for (let i = 1; i <= 5; i++) {
         ctx.lineTo(
-          tip.x * (1 - i * 0.045) + Math.sin(G.time * 7 + i * 1.4 + tip.x) * 9,
-          tip.y + i * 21,
+          tip.x * (1 + i * 0.035) + Math.sin(G.time * 7 + i * 1.4 + tip.x) * 8,
+          tip.y + i * 10,
         );
       }
       ctx.stroke();
+      ctx.globalAlpha = 1;
     }
   }
 
-  // Wing facets: outer panel, inner panel, underside shade each side.
-  poly(ctx, [nose, tipL, shoulderL], '#e3d2ae');
-  poly(ctx, [nose, shoulderR, tipR], '#fff8e7');
-  poly(ctx, [shoulderL, tipL, tail], '#c9b489');
-  poly(ctx, [shoulderR, tail, tipR], '#e0cfa8');
-  poly(ctx, [nose, shoulderL, keel], '#d9c8a4');
-  poly(ctx, [nose, keel, shoulderR], '#e2d0ac');
-  // Keel fin hanging below the spine.
-  poly(ctx, [{ x: -11, y: 26 }, { x: 11, y: 26 }, { x: 0, y: 88 }], '#cbb489');
-  poly(ctx, [{ x: 0, y: 26 }, { x: 11, y: 26 }, { x: 0, y: 88 }], '#b39868');
+  // Wing facets: sunlit top panels against deep shaded undersides, so
+  // the folded aircraft reads at a glance even shrunk to cover size.
+  poly(ctx, [nose, tipL, shoulderL], '#f7e8c3');
+  poly(ctx, [nose, shoulderR, tipR], '#fffdf2');
+  poly(ctx, [shoulderL, tipL, tail], '#a98a5c');
+  poly(ctx, [shoulderR, tail, tipR], '#c3a878');
+  poly(ctx, [nose, shoulderL, keel], '#e8d5ab');
+  poly(ctx, [nose, keel, shoulderR], '#f2e2ba');
+  // Keel fin hanging below the spine, tipped in the fold colour.
+  poly(ctx, [{ x: -11, y: 26 }, { x: 11, y: 26 }, { x: 0, y: 84 }], '#cbb489');
+  poly(ctx, [{ x: 0, y: 26 }, { x: 11, y: 26 }, { x: 0, y: 84 }], '#b39868');
+  poly(ctx, [{ x: -6, y: 62 }, { x: 6, y: 62 }, { x: 0, y: 84 }], shape.colour);
+  // Stitched seams along both wing panels, dashed like sailcloth.
+  if (!opts.small) {
+    ctx.strokeStyle = 'rgba(140,105,64,0.55)';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(-span * 0.82, sweepY * 0.72);
+    ctx.lineTo(-span * 0.16, 26);
+    ctx.moveTo(span * 0.82, sweepY * 0.72);
+    ctx.lineTo(span * 0.16, 26);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 
   // Raised spine ridge from nose to tail, catching the last light.
   poly(ctx, [{ x: -7, y: noseY + 16 }, { x: 7, y: noseY + 16 }, { x: 4, y: 52 }, { x: -4, y: 52 }], '#fff3d6');
@@ -134,9 +151,9 @@ function drawOnePlane(ctx, cx, cy, scale, bankDeg, pitchDeg, shape, opts = {}) {
   if (shape.curl > 0.25) {
     for (const tip of [tipL, tipR]) {
       ctx.strokeStyle = '#fff8e7';
-      ctx.lineWidth = 10 * shape.curl;
+      ctx.lineWidth = 7 * shape.curl;
       ctx.beginPath();
-      ctx.arc(tip.x, tip.y - 12 * shape.curl, 17 * shape.curl,
+      ctx.arc(tip.x, tip.y - 9 * shape.curl, 11 * shape.curl,
         tip.x < 0 ? Math.PI * 0.4 : Math.PI * 1.1,
         tip.x < 0 ? Math.PI * 1.7 : Math.PI * 0.35, tip.x > 0);
       ctx.stroke();
@@ -160,12 +177,12 @@ function drawOnePlane(ctx, cx, cy, scale, bankDeg, pitchDeg, shape, opts = {}) {
     ctx.font = '800 12px system-ui, sans-serif';
     ctx.fillText('POST 07', 0, 25);
     ctx.restore();
-    ctx.strokeStyle = 'rgba(70,90,140,0.75)';
+    ctx.strokeStyle = 'rgba(46,64,110,0.92)';
     ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.arc(-span * 0.44, 14, 24, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(70,90,140,0.85)';
+    ctx.fillStyle = 'rgba(46,64,110,0.95)';
     ctx.font = '800 11px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('FOLDLINE', -span * 0.44, 12);
@@ -204,8 +221,8 @@ function drawOnePlane(ctx, cx, cy, scale, bankDeg, pitchDeg, shape, opts = {}) {
   }
   // Letter parcel slung under the keel on two strings.
   if (!opts.small && G.phase === 'flying') {
-    ctx.strokeStyle = 'rgba(90,70,45,0.9)';
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = 'rgba(70,50,28,0.95)';
+    ctx.lineWidth = 3.6;
     ctx.beginPath();
     ctx.moveTo(-13, 62); ctx.lineTo(-20, 96);
     ctx.moveTo(13, 62); ctx.lineTo(20, 96);
@@ -228,23 +245,23 @@ export function drawPaperPlane(ctx, cam, input = {}) {
   const shape = foldShape();
   if (G.camera === 'nose') {
     // Nose view: wingtips and spine tip frame the bottom of the screen.
-    drawOnePlane(ctx, 640, 768, 1.34, G.bank * 0.4, G.pitch, shape, { small: true });
+    drawOnePlane(ctx, 640, 706, 1.34, G.bank * 0.4, G.pitch, shape, { small: true });
     return;
   }
   const pos = planeScreenPos(cam);
   const shakeX = G.shake ? Math.sin(G.time * 47) * G.shake * 7 : 0;
   const shakeY = G.shake ? Math.cos(G.time * 53) * G.shake * 5 : 0;
   drawOnePlane(
-    ctx, pos.x + shakeX, pos.y - 4 + shakeY, 0.82,
+    ctx, pos.x + shakeX, pos.y - 16 + shakeY, 1.08,
     G.bank, G.pitch, shape, { flap: !!input.flap },
   );
 }
 
 export function drawFellowPostPlanes(ctx, cam) {
   const mates = [
-    { dx: -118, dy: 26, dz: 340, fold: 0, phase: 0 },
-    { dx: 132, dy: 44, dz: 520, fold: 2, phase: 2.4 },
-    { dx: -70, dy: 68, dz: 820, fold: 1, phase: 4.1 },
+    { dx: -150, dy: 34, dz: 560, fold: 0, phase: 0 },
+    { dx: 160, dy: 52, dz: 820, fold: 2, phase: 2.4 },
+    { dx: -90, dy: 76, dz: 1180, fold: 1, phase: 4.1 },
   ];
   // Rival post plane Kirana on the same route, rose-trimmed.
   const rivalDz = G.rivalZ - G.z;
@@ -257,7 +274,7 @@ export function drawFellowPostPlanes(ctx, cam) {
         Math.sin(G.time * 0.8) * 16, 0,
         { span: 0.82, sweep: 0.35, curl: 0.4, colour: '#ff8fab', dark: '#c2436b' },
         { small: true });
-      if (rivalDz < 700) {
+      if (rivalDz < 700 && rp.y < 320) {
         ctx.font = '800 13px system-ui, sans-serif';
         ctx.textAlign = 'center';
         const labelText = 'KIRANA · ' + G.rivalRings + ' rings';

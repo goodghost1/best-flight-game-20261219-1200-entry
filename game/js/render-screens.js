@@ -259,9 +259,9 @@ export function drawHelp(ctx) {
   panel(ctx, 290, 84, 700, 552, 'rgba(11,18,38,0.94)');
   text(ctx, 'HOW TO FLY THE POST', 640, 140, 34, AMBER, 900, 'center');
   const rows = [
-    ['← → / A D', 'bank and turn (mouse steer also works)'],
+    ['← → / A D', 'bank and turn (hold mouse to steer)'],
     ['↑ ↓ / W S', 'climb / descend — pitch trades speed for height'],
-    ['1 · 2 · 3', 'fold DART (fast) · GLIDER (lift) · LOOP (nimble) · F cycles'],
+    ['1 · 2 · 3', 'fold DART fast · GLIDER lift · LOOP nimble'],
     ['SPACE', 'flap — spends stamina and lift reserve'],
     ['SHIFT', 'tuck and dive for speed gates'],
     ['Q / E', 'rudder nudge sideways'],

@@ -9,13 +9,16 @@ export const H = 720;
 
 export function camera() {
   const nose = G.camera === 'nose';
+  // Round-1 rebuild: camera closer and lower, horizon raised, so the
+  // terrain fills the lower frame and the plane flies large in it
+  // instead of shrinking inside a wall of instrument panels.
   return {
     x: G.x * (nose ? 1 : 0.92),
-    y: G.y + (nose ? 2 : 15),
-    z: G.z - (nose ? 4 : 52),
-    horizon: 336 - G.pitch * 3.1 + (nose ? 26 : 0),
+    y: G.y + (nose ? 2 : 12),
+    z: G.z - (nose ? 4 : 48),
+    horizon: 288 - G.pitch * 3.1 + (nose ? 26 : 0),
     roll: -G.bank * 0.0038,
-    focal: 612 + Math.max(0, G.speed - 80) * 0.85,
+    focal: 660 + Math.max(0, G.speed - 80) * 0.85,
   };
 }
 

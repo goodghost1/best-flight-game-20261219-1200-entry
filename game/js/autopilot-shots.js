@@ -131,9 +131,9 @@ export function stageShot(name) {
       stepFlight(1 / 30, autopilotInput());
     }
     const ring16 = G.rings[15];
-    G.z = ring16.z - 305;
-    G.x = ring16.x - 24;
-    G.y = ring16.y + 6;
+    G.z = ring16.z - 195;
+    G.x = ring16.x - 16;
+    G.y = ring16.y + 4;
     setFold(2, true); // LOOP for the storm shear
     G.foldFrom = 2; G.foldAnim = 1;
     G.bank = -15; G.pitch = 7; G.speed = 121; G.vspeed = 6.4; G.heading = -6;
@@ -150,8 +150,7 @@ export function stageShot(name) {
     G.time = 196;
     say('SARI · POSTMISTRESS', 'Violet shear lit, Seven — loop fold, ride it home.', 30);
     toast('+13,500 LETTER RING  x5', 'parcel away · combo x5 · 11 of 12 letters home', 30);
-    G.decision = 'GUST FRONT → · HOLD THE SHEAR';
-    G.decisionUntil = G.time + 30;
+    G.decision = '';
     G.toastUntil = G.time + 30;
     G.phase = 'flying';
     return;
@@ -163,11 +162,11 @@ export function stageShot(name) {
     const ring = nextRing();
     if (ring) {
       ring.kind = 'speed'; ring.needSpeed = 127;
-      G.z = ring.z - 520; G.x = ring.x - 6; G.y = ring.y + 16;
+      G.z = ring.z - 310; G.x = ring.x - 6; G.y = ring.y + 10;
     }
     setFold(0, true); // DART dive at the speed gate
     G.foldFrom = 0; G.foldAnim = 1;
-    G.bank = 12; G.pitch = -17; G.speed = 143; G.vspeed = -11;
+    G.bank = 24; G.pitch = -6; G.speed = 143; G.vspeed = -11;
     G.score = Math.max(G.score, 96480);
     G.lettersDone = 7; G.ringsHit = 9;
     G.integrity = 74; G.creaseL = 12; G.creaseR = 29;
@@ -179,8 +178,74 @@ export function stageShot(name) {
     G.synergy = true;
     G.time = 128;
     say('BIMO · LIGHTHOUSE', 'Rain at the harbour, Seven. Dart the gold gate.', 30);
-    toast('SPEED GATE 127kt AHEAD', 'dart fold · dive tucked · 143kt and climbing the needle', 30);
+    toast('SPEED GATE 127kt · 310m', 'dart fold · dive tucked · 143kt and climbing the needle', 30);
     G.toastUntil = G.time + 30;
+    G.phase = 'flying';
+    return;
+  }
+  if (name === 'coastal') {
+    // Course 2 mid-sortie: GLIDER spread wide on the teal sea breeze,
+    // lighthouse and harbour coast to the right, letter ring ahead.
+    newCourse(1, 20261219);
+    startFlying();
+    flyAutopilot(58);
+    const ring = nextRing();
+    if (ring) {
+      ring.kind = 'letter'; ring.fragile = false; ring.letterKind = 'standard';
+      ring.y = 112;
+      G.z = ring.z - 250; G.x = ring.x - 20; G.y = ring.y + 8;
+    }
+    setFold(1, true); // GLIDER on the breeze
+    G.foldFrom = 1; G.foldAnim = 1;
+    G.bank = 14; G.pitch = 5; G.speed = 96; G.vspeed = 4.8; G.heading = 4;
+    G.score = Math.max(G.score, 84260);
+    G.lettersDone = 6; G.ringsHit = 9; G.ringsMissed = 1;
+    G.integrity = 82; G.creaseL = 9; G.creaseR = 14;
+    G.lift = 63; G.duskLeft = 96; G.combo = 4; G.bestCombo = 5; G.comboTimer = 10;
+    G.currentsRidden = new Set(['gold', 'teal', 'white']);
+    G.foldsUsed = new Set(['dart', 'glider', 'loop']);
+    G.stampsWon = new Set(['first-fold', 'gold-rider', 'letter-streak', 'fold-gate']);
+    G.popups = []; G.drops = []; G.particles = [];
+    G.inCurrent = currentById('teal');
+    G.synergy = true;
+    G.time = 118;
+    say('BIMO · LIGHTHOUSE', 'Teal breeze carrying you, Seven.', 30);
+    toast('LETTER RING · 250m', 'glider spread · sea breeze synergy · combo x4', 30);
+    G.toastUntil = G.time + 30;
+    G.phase = 'flying';
+    return;
+  }
+  if (name === 'approach') {
+    // Final approach to strip 07: runway lamps lit ahead, glide slope
+    // centred, speed disciplined under 90kt, post office at the far end.
+    newCourse(2, 20261219);
+    startFlying();
+    let guard = 0;
+    while (G.phase === 'flying' && G.course.length - G.z > 620 && guard++ < 12000) {
+      stepFlight(1 / 30, autopilotInput());
+    }
+    G.z = G.course.length - 620;
+    G.x = 18; G.y = 50;
+    setFold(1, true); // GLIDER for the landing flare
+    G.foldFrom = 1; G.foldAnim = 1;
+    G.bank = -4; G.pitch = -3; G.speed = 86; G.vspeed = -2.6; G.heading = -2;
+    G.score = Math.max(G.score, 174380);
+    G.lettersDone = 12; G.ringsHit = 16; G.ringsMissed = 2;
+    G.rings.forEach((r, i) => { r.state = i < 16 ? 'hit' : 'missed'; });
+    G.integrity = 68; G.creaseL = 21; G.creaseR = 12;
+    G.lift = 38; G.duskLeft = 54; G.combo = 5; G.bestCombo = 5; G.comboTimer = 12;
+    G.currentsRidden = new Set(['gold', 'teal', 'rose', 'violet', 'white']);
+    G.foldsUsed = new Set(['dart', 'glider', 'loop']);
+    G.stampsWon = new Set(['first-fold', 'gold-rider', 'letter-streak', 'speed-gate', 'fold-gate', 'thermal', 'storm', 'dusk']);
+    G.popups = []; G.drops = []; G.particles = [];
+    G.inCurrent = null;
+    G.synergy = false;
+    G.gustWarn = 0; G.gust = 0;
+    G.time = 238;
+    say('SARI · POSTMISTRESS', 'Strip lit, wind calm. Bring her home, Seven.', 30);
+    toast('FINAL APPROACH · STRIP 07', '12 of 12 letters home · 86kt · runway lamps lit', 30);
+    G.toastUntil = G.time + 30;
+    G.decision = '';
     G.phase = 'flying';
     return;
   }
